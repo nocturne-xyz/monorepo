@@ -1,6 +1,6 @@
 ## M1 Quirks
 
-If you're using an M1, there's a few things you need to do to make your life not suck during local development.
+If you're using an M1, there are a few things you need to do to make your life not suck during local development.
 
 ### Rebuild Qraph Node For arm64
 
