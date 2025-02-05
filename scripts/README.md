@@ -15,7 +15,7 @@ builds docker containers for offchain actors
 - `-o` (optional): only build the specified actor. can be `'bundler`, `deposit-screener`, `subtree-updater`, or `test-actor`.
 
 This can be invoked from yarn via `yarn build:docker`, with args following.
-For example, to build just the subtree updater with the rapidsnark prover, run `yarn build:docker -p radidsnark -o subtree-updater`
+For example, to build just the subtree updater with the rapidsnark prover, run `yarn build:docker -p rapidsnark -o subtree-updater`
 
 ## `push_docker.sh`
 
