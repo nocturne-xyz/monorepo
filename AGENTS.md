@@ -87,3 +87,49 @@ When `timeout` fires, **report it explicitly** ("timed out after 60s") rather th
 - **Surface what changed.** When you've edited a file, say which file and which lines. Don't make the user diff your work.
 - **When stuck, dump state** (`pwd`, `git status`, `ls`, `env | grep -i FOO`) before guessing. Five seconds of grounding beats ten minutes of confident wrong moves.
 
+## Cursor Cloud specific instructions
+
+This Cloud Agent workspace is the **monorepo only** at `/workspace` (not the multi-repo layout under `/home/dev/nocturne/` described above). The sibling **`protocol`** repo is required for contracts and `yarn link:protocol`.
+
+### One-time protocol setup (not in the VM update script)
+
+```bash
+git clone --depth 1 https://github.com/nocturne-xyz/protocol.git /home/ubuntu/nocturne-setup/protocol
+sudo ln -sfn /home/ubuntu/nocturne-setup/protocol /protocol
+cd /protocol && corepack enable && yarn install --immutable && yarn install-deps && yarn build
+cd /workspace && yarn link:protocol && yarn build
+```
+
+Foundry should match `protocol/scripts/install_foundry_deps.sh` (pinned nightly `e15e33a`). Docker must be running (`sudo chmod 666 /var/run/docker.sock` if you see permission errors).
+
+### Node version
+
+Use **Node 18.12.1** (see `package.json` `volta` field). The default `/exec-daemon/node` is v22; `yarn`/`turbo` will pick that unless `PATH` prefers nvm’s 18.12.1. A typical shell already has this in `~/.bashrc` from environment setup.
+
+Set `REDISMS_SYSTEM_BINARY=/usr/bin/redis-server` for e2e/unit tests that use `redis-memory-server` (avoids compiling Redis from source).
+
+### Running services (monorepo-only)
+
+There is no `dev/` process-compose orchestrator in this repo. Use:
+
+| Service | How to run | Port |
+|---|---|---|
+| Postgres + migrations | `docker compose up -d` from `/workspace` | 5432 |
+| Hardhat | `cd packages/e2e-tests && npx hardhat node` (tmux) | 8545 |
+| Redis (bundler) | `docker run -d --name bundler-redis -p 6379:6379 --rm redis redis-server --port 6379` | 6379 |
+| Bundler API | `cd actors/bundler && cp .env.dev .env && yarn dev:server` | 3000 |
+| Graph-node | `docker compose -f graph-node/docker/docker-compose.yml up` | 8000 |
+
+Health check: `curl http://127.0.0.1:3000/` → `{"message":"OK",...}`.
+
+### Lint / test / build
+
+Standard commands from repo root (with Node 18 + `REDISMS_SYSTEM_BINARY`):
+
+- `yarn lint`
+- `yarn build` (after `yarn link:protocol` if protocol changed)
+- `yarn test:unit` (some packages need Node 18; crypto tests fail on Node 22)
+- `yarn test:e2e` or a focused suite: `cd packages/e2e-tests && yarn test:e2e -g 'Canonical Address Registry'`
+
+Do **not** create `packages/e2e-tests/.env` with an empty `ACTUALLY_PROVE_SUBTREE_UPDATE=` line (see gotchas above).
+
